@@ -319,7 +319,11 @@ async function prepareImages(
     // onto them here, as the bundled routes do.
     const version = await store.readImageRequest(
       ref,
-      { ...requestImageDimensions(ref.width, ref.height, IMAGE_MAX_PIXELS), maxBytes: IMAGE_MAX_BYTES },
+      {
+        ...requestImageDimensions(ref.width, ref.height, IMAGE_MAX_PIXELS),
+        maxImageBytes: IMAGE_MAX_BYTES,
+        imageTargetBytes: IMAGE_MAX_BYTES,
+      },
       signal,
     )
     const format = IMAGE_FORMATS.get(version.mediaType)
@@ -634,7 +638,11 @@ export class KiroAdapter extends LlmAdapter {
         // failure, so an HTML proxy error page must not mask it.
       }
       const id = response.headers['x-amzn-requestid']
-      throw new LlmError(message, httpErrorCode(response.status, text), {
+      // Kiro-specific codes such as FORBIDDEN are provider codes, which the
+      // typed constructor no longer accepts; `fromFailure` carries any code.
+      throw LlmError.fromFailure({
+        message,
+        code: httpErrorCode(response.status, text),
         status: response.status,
         ...typeof id === 'string' && id.length > 0 ? { requestId: ProviderRequestId(id) } : {},
       })
